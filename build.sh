@@ -19,8 +19,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 SRC="$ROOT/app/src/main"
 OUT="$ROOT/build"
 APP_NAME="yxt"
-VER_CODE="1"
-VER_NAME="1.0.0"
+VER_CODE="2"
+VER_NAME="1.0.1"
 KEYSTORE="$ROOT/keystore/yxt.jks"
 KS_PASS="yxtclock"
 KEY_ALIAS="yxt"
@@ -43,7 +43,7 @@ echo "==> 链接资源 + 生成 R.java"
   --manifest "$SRC/AndroidManifest.xml" \
   --java "$OUT/gen" \
   --min-sdk-version 21 \
-  --target-sdk-version 30 \
+  --target-sdk-version 33 \
   --version-code "$VER_CODE" \
   --version-name "$VER_NAME" \
   -A "$SRC/assets" \
@@ -51,10 +51,14 @@ echo "==> 链接资源 + 生成 R.java"
 
 echo "==> 编译 Java"
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
-javac -encoding UTF-8 -source 8 -target 8 -nowarn \
+if ! javac -encoding UTF-8 -source 8 -target 8 -nowarn \
   -bootclasspath "$PLATFORM" \
   -d "$OUT/classes" \
-  @"$OUT/sources.txt" 2>&1 | grep -v 'bootstrap class path' || true
+  @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
+  echo "!! javac 编译失败："
+  sed -n '1,40p' "$OUT/javac.log"
+  exit 1
+fi
 
 echo "==> dex"
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"

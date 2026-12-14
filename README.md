@@ -10,6 +10,10 @@
 
 > 左：默认纯白底 ｜ 中：设置页（连点时间 5 次进入）｜ 右：换成自定义背景 + 背景淡化 40%
 
+默认安装即用名片背景 + 顶部紧凑版式：
+
+<img src="docs/screenshot-default.png" width="260">
+
 ```
 ┌───────────────────────────┐
 │                            │
@@ -35,7 +39,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/httcup/yxt/releases/latest) 下载 `yxt.apk`，拷贝到设备上用文件管理器安装（需允许「安装未知来源应用」）。
+从 [下载页](https://httcup.github.io/yxt/download.html) 或 [Releases](https://github.com/httcup/yxt/releases/latest) 拿 `yxt.apk`，拷贝到设备上用文件管理器安装（需允许「安装未知来源应用」）。
 
 - 最低支持 Android 5.0（API 21）
 - 覆盖安装升级**不会丢失**设置里的背景与偏好——请始终使用同一个 `keystore/yxt.jks` 签名，仓库里已带。
@@ -46,9 +50,12 @@
 | --- | --- |
 | 连续点击时间数字 5 次 | 进入设置页 |
 | 设置页「返回屏保」 | 回到时钟 |
-| 设置页「选择」 | 从相册/文件里挑一张背景图 |
+| 设置页「从文件夹选」 | 用内置文件浏览器按目录挑图（不依赖系统选择器） |
+| 设置页「系统相册」 | 走系统的图片/文档选择器 |
 | 「背景淡化」滑条 | 数值越大背景越浅，文字越清晰 |
 | 「时钟位置」顶部/居中/底部 | 配合不同背景构图 |
+| 「版式」竖排 / 紧凑横排 | 整屏构图 / 顶部窄条构图 |
+| 「位置微调」↑↓←→ | 每次 6px 微调，点「归零」复位 |
 
 ## 自行构建
 
@@ -69,9 +76,11 @@ export ANDROID_SDK_ROOT=$HOME/Library/Android/sdk
 app/src/main/
   AndroidManifest.xml
   assets/SairaStencilOne-Regular.ttf   镂空数字字体
+  assets/default_background.png        内置默认背景（名片）
   java/com/yxt/clock/
     ClockActivity.java   全屏屏保页，每分钟刷新
-    ClockView.java       自绘版式：时间 + 台历 + 背景
+    ClockView.java       自绘版式：时间 + 台历 + 背景（竖排 / 紧凑横排）
+    FilePickerActivity.java 内置选图器（真实目录 / 媒体库按文件夹）
     SettingsActivity.java 设置页（背景/淡化/位置/开关/下载）
     Lunar.java           农历与干支推算（1900-2100）
     Prefs.java           设置读写

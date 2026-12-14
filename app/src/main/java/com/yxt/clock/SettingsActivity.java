@@ -36,8 +36,9 @@ import java.io.InputStream;
 public class SettingsActivity extends Activity {
 
     private static final int REQ_PICK = 1001;
+    private static final int REQ_FOLDER = 1002;
 
-    private static final String URL_PAGE = "https://github.com/httcup/yxt/releases/latest";
+    private static final String URL_PAGE = "https://httcup.github.io/yxt/download.html";
     private static final String URL_APK = "https://github.com/httcup/yxt/releases/latest/download/yxt.apk";
 
     private static final int INK = 0xFF000000;
@@ -51,6 +52,9 @@ public class SettingsActivity extends Activity {
     private TextView chipTop;
     private TextView chipCenter;
     private TextView chipBottom;
+    private TextView chipStd;
+    private TextView chipCompact;
+    private TextView offsetLabel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -128,6 +132,18 @@ public class SettingsActivity extends Activity {
         LinearLayout bgActions = new LinearLayout(this);
         bgActions.setOrientation(LinearLayout.HORIZONTAL);
         bgActions.setPadding(0, dp(4), 0, dp(4));
+        bgActions.addView(chip("从文件夹选", true, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickFolder();
+            }
+        }));
+        bgActions.addView(chip("系统相册", false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickImage();
+            }
+        }));
         bgActions.addView(chip("清除背景", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -135,11 +151,12 @@ public class SettingsActivity extends Activity {
             }
         }));
         look.addView(bgActions);
+        look.addView(hint("「从文件夹选」自带文件浏览器，不依赖系统的图片选择器。"));
 
         look.addView(hairLine());
 
         LinearLayout veilRow = row();
-        veilLabel = label("背景淡化 55%", 16, INK, false);
+        veilLabel = label("背景淡化 " + Prefs.getVeil(this) + "%", 16, INK, false);
         veilRow.addView(veilLabel, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         look.addView(veilRow);
@@ -203,6 +220,56 @@ public class SettingsActivity extends Activity {
         chipTop.setOnClickListener(alignClick);
         chipCenter.setOnClickListener(alignClick);
         chipBottom.setOnClickListener(alignClick);
+
+        look.addView(hairLine());
+
+        LinearLayout layoutRow = row();
+        layoutRow.addView(label("版式", 16, INK, false), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout layoutChips = new LinearLayout(this);
+        layoutChips.setOrientation(LinearLayout.HORIZONTAL);
+        chipStd = chip("竖排", false, null);
+        chipCompact = chip("紧凑横排", false, null);
+        layoutChips.addView(chipStd);
+        layoutChips.addView(chipCompact);
+        layoutRow.addView(layoutChips);
+        look.addView(layoutRow);
+        look.addView(hint("紧凑横排＝时间在左、日期三行小字在右，适合压在图顶部那条窄空白里。"));
+
+        View.OnClickListener layoutClick = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Prefs.setLayout(SettingsActivity.this, v == chipCompact
+                        ? Prefs.LAYOUT_COMPACT : Prefs.LAYOUT_STANDARD);
+                refreshState();
+            }
+        };
+        chipStd.setOnClickListener(layoutClick);
+        chipCompact.setOnClickListener(layoutClick);
+
+        look.addView(hairLine());
+
+        LinearLayout adjustRow = row();
+        adjustRow.addView(label("位置微调", 16, INK, false), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout arrows = new LinearLayout(this);
+        arrows.setOrientation(LinearLayout.HORIZONTAL);
+        arrows.addView(chip("↑", false, nudge(0, -1)));
+        arrows.addView(chip("↓", false, nudge(0, 1)));
+        arrows.addView(chip("←", false, nudge(-1, 0)));
+        arrows.addView(chip("→", false, nudge(1, 0)));
+        arrows.addView(chip("归零", false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Prefs.setOffset(SettingsActivity.this, 0, 0);
+                refreshState();
+            }
+        }));
+        adjustRow.addView(arrows);
+        look.addView(adjustRow);
+
+        offsetLabel = hint("");
+        look.addView(offsetLabel);
 
         body.addView(look);
 
@@ -288,21 +355,70 @@ public class SettingsActivity extends Activity {
         applyChip(chipCenter, align == Prefs.ALIGN_CENTER);
         applyChip(chipBottom, align == Prefs.ALIGN_BOTTOM);
 
+        int layout = Prefs.getLayout(this);
+        applyChip(chipStd, layout == Prefs.LAYOUT_STANDARD);
+        applyChip(chipCompact, layout == Prefs.LAYOUT_COMPACT);
+
+        int ox = Prefs.getOffsetX(this);
+        int oy = Prefs.getOffsetY(this);
+        if (offsetLabel != null) {
+            offsetLabel.setText("当前偏移：上下 " + signed(oy) + " · 左右 " + signed(ox)
+                    + "（点箭头每次 6，可反复点）");
+        }
+
         String path = Prefs.getBgPath(this);
-        File f = path == null ? null : new File(path);
-        boolean hasBg = f != null && f.exists();
-        bgStatus.setText(hasBg ? "已设置 · 点击「选择」可更换" : "未设置，当前为纯白底");
-        bgThumb.setImageDrawable(null);
-        bgThumb.setVisibility(hasBg ? View.VISIBLE : View.GONE);
-        if (hasBg) {
-            Bitmap bmp = decodeSampled(path, 160);
-            if (bmp != null) {
+        if (path == null) {
+            bgStatus.setText("使用内置默认背景（名片）· 点「选择」可更换");
+            bgThumb.setImageDrawable(null);
+            bgThumb.setVisibility(View.GONE);
+        } else if (path.length() == 0) {
+            bgStatus.setText("未设置，当前为纯白底");
+            bgThumb.setImageDrawable(null);
+            bgThumb.setVisibility(View.GONE);
+        } else {
+            File f = new File(path);
+            boolean hasBg = f.exists();
+            bgStatus.setText(hasBg ? "已设置 · 点「选择」可更换" : "图片丢失，已回到默认背景");
+            if (hasBg) {
+                Bitmap bmp = decodeSampled(path, 160);
+                bgThumb.setVisibility(View.VISIBLE);
                 bgThumb.setImageBitmap(bmp);
+            } else {
+                bgThumb.setVisibility(View.GONE);
             }
         }
     }
 
+    private static String signed(int v) {
+        return v > 0 ? "+" + v : String.valueOf(v);
+    }
+
+    private View.OnClickListener nudge(final int dirX, final int dirY) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int step = 6;
+                int x = clamp(Prefs.getOffsetX(SettingsActivity.this) + dirX * step, -60, 60);
+                int y = clamp(Prefs.getOffsetY(SettingsActivity.this) + dirY * step, -220, 220);
+                Prefs.setOffset(SettingsActivity.this, x, y);
+                refreshState();
+            }
+        };
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return v < min ? min : (v > max ? max : v);
+    }
+
     // ------------------------------------------------------- 背景图片
+
+    private void pickFolder() {
+        try {
+            startActivityForResult(new Intent(this, FilePickerActivity.class), REQ_FOLDER);
+        } catch (Exception e) {
+            Toast.makeText(this, "打开文件浏览器失败", Toast.LENGTH_LONG).show();
+        }
+    }
 
     private void pickImage() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -323,7 +439,10 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        if (requestCode == REQ_PICK || requestCode == REQ_FOLDER) {
             importImage(data.getData());
         }
     }
@@ -431,14 +550,14 @@ public class SettingsActivity extends Activity {
 
     private void clearBackground() {
         String path = Prefs.getBgPath(this);
-        if (path != null) {
+        if (path != null && path.length() > 0) {
             File f = new File(path);
             if (f.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 f.delete();
             }
         }
-        Prefs.setBgPath(this, null);
+        Prefs.setBgPath(this, "");
         refreshState();
         Toast.makeText(this, "已恢复纯白背景", Toast.LENGTH_SHORT).show();
     }

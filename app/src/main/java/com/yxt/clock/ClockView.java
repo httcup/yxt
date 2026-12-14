@@ -39,10 +39,11 @@ public class ClockView extends View {
     private final Calendar cal = Calendar.getInstance();
 
     private Bitmap background;
-    private String loadedPath;
+    private String loadedPath = "@init";
 
     private int veilPercent = 55;
     private int align = Prefs.ALIGN_CENTER;
+    private int layoutMode = Prefs.LAYOUT_STANDARD;
 
     private Listener listener;
     private int taps;
@@ -82,6 +83,7 @@ public class ClockView extends View {
     public void applyPrefs() {
         veilPercent = Prefs.getVeil(getContext());
         align = Prefs.getAlign(getContext());
+        layoutMode = Prefs.getLayout(getContext());
 
         String path = Prefs.getBgPath(getContext());
         if (!TextUtils.equals(path, loadedPath)) {
@@ -90,7 +92,17 @@ public class ClockView extends View {
                 background = null;
             }
             loadedPath = path;
-            if (!TextUtils.isEmpty(path)) {
+            if (path == null) {
+                // 未设置 → 用内置默认背景图（名片）
+                try {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inPreferredConfig = Bitmap.Config.RGB_565;
+                    background = BitmapFactory.decodeStream(
+                            getContext().getAssets().open("default_background.png"), null, o);
+                } catch (Throwable ignored) {
+                    background = null;
+                }
+            } else if (!TextUtils.isEmpty(path)) {
                 File f = new File(path);
                 if (f.exists()) {
                     BitmapFactory.Options o = new BitmapFactory.Options();
@@ -125,6 +137,19 @@ public class ClockView extends View {
         Lunar.Info lunar = Lunar.of(cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
 
+        int dx = Math.round(Prefs.getOffsetX(getContext()) * s);
+        int dy = Math.round(Prefs.getOffsetY(getContext()) * s);
+
+        if (layoutMode == Prefs.LAYOUT_COMPACT) {
+            drawCompact(canvas, w, h, s, pad, lunar, dx, dy);
+        } else {
+            drawStandard(canvas, w, h, s, pad, lunar, dx, dy);
+        }
+    }
+
+    /** 标准竖排版式：大时间在上、日期块与农历在下 */
+    private void drawStandard(Canvas canvas, int w, int h, float s, float pad,
+                              Lunar.Info lunar, int dx, int dy) {
         // ---- 时间字号：按当前文字真实宽度铺满版心，并对高度做上限保护
         pTime.setTextSize(100f);
         float unitWidth = Math.max(1f, pTime.measureText(timeText));
@@ -171,6 +196,7 @@ public class ClockView extends View {
         } else {
             top = (h - blockH) / 2f;
         }
+        top += dy;
         if (top < 8f) {
             top = 8f;
         }
@@ -178,9 +204,10 @@ public class ClockView extends View {
         canvas.save();
         canvas.translate(0f, top);
 
-        canvas.drawText(timeText, pad, baselineTime, pTime);
+        canvas.drawText(timeText, pad + dx, baselineTime, pTime);
         // 命中区：时间文字整体（左右各留一点余量，方便手指点击）
-        timeHit.set(pad, baselineTime + fmT.ascent, pad + timeWidth, baselineTime + fmT.descent);
+        timeHit.set(pad + dx, baselineTime + fmT.ascent, pad + dx + timeWidth,
+                baselineTime + fmT.descent);
         timeHit.offset(0f, top);
         timeHit.inset(-12f * s, -14f * s);
 
@@ -194,6 +221,95 @@ public class ClockView extends View {
         canvas.drawText(String.valueOf(cal.get(Calendar.DAY_OF_MONTH)), w - pad, baselineWeek, pDay);
         canvas.drawText(lunar.lunarText, pad, baselineLunar1, pLunar);
         canvas.drawText(lunar.ganzhiText, pad, baselineLunar2, pLunar);
+
+        canvas.restore();
+    }
+
+    /** 紧凑横排版式：时间在左、日期三行小字在右，适合放在图片顶部的窄空白带里 */
+    private void drawCompact(Canvas canvas, int w, int h, float s, float pad,
+                             Lunar.Info lunar, int dx, int dy) {
+        float avail = w - pad * 2f;
+
+        // 时间占左侧约 56% 宽，右侧留给日期列
+        pTime.setTextSize(100f);
+        float unitWidth = Math.max(1f, pTime.measureText(timeText));
+        float timeSize = 100f * (avail * 0.56f) / unitWidth;
+        float cap = h * 0.175f;
+        if (timeSize > cap) {
+            timeSize = cap;
+        }
+        pTime.setTextSize(timeSize);
+        timeWidth = pTime.measureText(timeText);
+        Paint.FontMetrics fmT = pTime.getFontMetrics();
+        float timeH = fmT.descent - fmT.ascent;
+
+        float colX = pad + timeWidth + 10f * s;
+        float colW = Math.max(w * 0.3f, w - pad - colX);
+
+        String line1 = cal.get(Calendar.YEAR) + "年" + (cal.get(Calendar.MONTH) + 1) + "月"
+                + " · 星期" + WEEK_NAMES[cal.get(Calendar.DAY_OF_WEEK) - 1];
+
+        float s1 = w * 0.0345f;
+        float s2 = w * 0.0308f;
+        float s3 = w * 0.0300f;
+
+        // 若最长一行放不下，整体等比缩小
+        pLunar.setTextSize(s2);
+        float widest = Math.max(pLunar.measureText(line1),
+                Math.max(pLunar.measureText(lunar.lunarText), pLunar.measureText(lunar.ganzhiText)));
+        if (widest > colW) {
+            float k = colW / widest;
+            s1 *= k;
+            s2 *= k;
+            s3 *= k;
+        }
+
+        pYear.setTextSize(s1);
+        pLunar.setTextSize(s2);
+        Paint.FontMetrics fmY = pYear.getFontMetrics();
+        Paint.FontMetrics fmL = pLunar.getFontMetrics();
+
+        float lh1 = s1 * 1.5f;
+        float lh2 = s2 * 1.55f;
+        float lh3 = s3 * 1.55f;
+        float colH = lh1 + lh2 + lh3;
+
+        float top;
+        if (align == Prefs.ALIGN_TOP) {
+            top = h * 0.13f;
+        } else if (align == Prefs.ALIGN_BOTTOM) {
+            top = h - timeH - h * 0.075f;
+        } else {
+            top = (h - timeH) / 2f;
+        }
+        top += dy;
+        if (top < 6f) {
+            top = 6f;
+        }
+
+        canvas.save();
+        canvas.translate(0f, top);
+
+        float baselineTime = -fmT.ascent;
+        canvas.drawText(timeText, pad + dx, baselineTime, pTime);
+        timeHit.set(pad + dx, baselineTime + fmT.ascent, pad + dx + timeWidth,
+                baselineTime + fmT.descent);
+        timeHit.offset(0f, top);
+        timeHit.inset(-12f * s, -14f * s);
+
+        // 日期列在时间块内垂直居中
+        float colTop = baselineTime + fmT.ascent + (timeH - colH) / 2f;
+        float b1 = colTop + (lh1 - (fmY.descent - fmY.ascent)) / 2f - fmY.ascent;
+        float b2 = colTop + lh1 + (lh2 - (fmL.descent - fmL.ascent)) / 2f - fmL.ascent;
+        pLunar.setTextSize(s3);
+        Paint.FontMetrics fmL3 = pLunar.getFontMetrics();
+        float b3 = colTop + lh1 + lh2 + (lh3 - (fmL3.descent - fmL3.ascent)) / 2f - fmL3.ascent;
+
+        canvas.drawText(line1, colX + dx, b1, pYear);
+        pLunar.setTextSize(s2);
+        canvas.drawText(lunar.lunarText, colX + dx, b2, pLunar);
+        pLunar.setTextSize(s3);
+        canvas.drawText(lunar.ganzhiText, colX + dx, b3, pLunar);
 
         canvas.restore();
     }
