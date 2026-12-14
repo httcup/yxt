@@ -1,5 +1,8 @@
 # YXT Clock · 阅星曈时钟
 
+[![Download APK](https://img.shields.io/badge/下载-yxt.apk-black?style=flat-square)](https://github.com/httcup/yxt/releases/latest/download/yxt.apk)
+[![minSdk](https://img.shields.io/badge/Android-5.0%2B-black?style=flat-square)](https://github.com/httcup/yxt)
+
 给 **阅星曈阅读器**（480×800 墨水屏）做的全屏时钟屏保。
 镂空数字时间 + 中文台历（公历 / 农历 / 干支），纯离线、无联网、无广告。
 
