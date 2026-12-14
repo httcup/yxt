@@ -1,5 +1,6 @@
 build/
 yxt.apk
+yxt.apk.idsig
 *.iml
 .idea/
 .DS_Store
