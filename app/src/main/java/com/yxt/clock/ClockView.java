@@ -324,7 +324,9 @@ public class ClockView extends View {
 
         // 右列内容
         float rightTop = (blockH - rightH) / 2f;
-        float bDate = rightTop - fmY.ascent;
+        // 年月 / 星期 两行整体在日号那一行里垂直居中（视觉上下移一点）
+        float datePairH = (fmY.descent - fmY.ascent) + dateSize * 1.42f;
+        float bDate = rightTop + (dateRowH - datePairH) / 2f - fmY.ascent;
         float bWeek = bDate + dateSize * 1.42f;
         float bDay = rightTop + (dateRowH - dayH) / 2f - fmD.ascent;
         canvas.drawText(dateLine, colX + dx, bDate, pYear);

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef1f0" />
+  <title>工牌生成器 · 自由画布</title>
+  <meta name="description" content="自由画布式工牌编辑器：插入文本、头像、图片与二维码，拖动缩放，背景可换图，一键导出 480×800 PNG。手机与电脑都能用。" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css?v=20261213f" />
+</head>
+<body data-tab="tpl">
+  <main class="layout">
+    <!-- 手机端：画布 + 标签栏作为吸顶区（桌面端 display:contents 不参与布局） -->
+    <div class="mobile-top">
+      <!-- ===================== 画布 ===================== -->
+      <section class="preview-pane">
+        <div class="preview-info">
+          <span class="dot"></span> 画布 480 × 800
+          <span class="ver" id="verTag">v1.8</span>
+          <span class="preview-tip">拖动移动 · 拖角缩放 · 方向键微调</span>
+        </div>
+        <div class="stage" id="stage">
+          <div class="canvas-holder" id="canvasHolder">
+            <div class="preview-zoom" id="previewZoom">
+              <!-- 工牌画布：固定 480x800，导出即此尺寸 -->
+              <div class="badge" id="badge">
+                <div class="badge-bg" id="bgLayer"></div>
+                <div class="badge-veil" id="bgVeilLayer"></div>
+                <div class="items-layer" id="itemsLayer"></div>
+              </div>
+              <!-- 选区覆盖层（不参与导出） -->
+              <div class="overlay" id="overlay">
+                <div class="sel-box" id="selBox">
+                  <span class="handle nw" data-h="nw"></span>
+                  <span class="handle ne" data-h="ne"></span>
+                  <span class="handle sw" data-h="sw"></span>
+                  <span class="handle se" data-h="se"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="preview-footnote">导出的图片为 480 × 800 像素 PNG，适合墨水屏工牌直接使用。</p>
+      </section>
+
+      <!-- 手机端标签栏 -->
+      <nav class="tabbar" id="tabbar" aria-label="编辑分类">
+        <button class="tab is-active" data-tab="tpl" type="button">
+          <span class="tab-ico">▦</span>模板
+        </button>
+        <button class="tab" data-tab="items" type="button">
+          <span class="tab-ico">✎</span>部件
+        </button>
+        <button class="tab" data-tab="bg" type="button">
+          <span class="tab-ico">◨</span>背景
+        </button>
+        <button class="tab" data-tab="layers" type="button">
+          <span class="tab-ico">▤</span>图层
+        </button>
+      </nav>
+    </div>
+
+    <!-- ===================== 控制面板 ===================== -->
+    <aside class="panel">
+
+      <!-- 模板 -->
+      <section class="card card-tpls">
+        <div class="card-head"><span class="sec-ico">▦</span><h2>模板</h2>
+          <span class="tpl-hint-mini">点一下即套用</span>
+        </div>
+        <div class="tpl-grid" id="tplGrid"></div>
+        <p class="hint">套用只替换画布里的部件，背景图与蒙版保持现状；套用后每个部件都能继续拖动、改字、换图。</p>
+      </section>
+
+      <!-- 插入 -->
+      <section class="card card-insert">
+        <div class="card-head"><span class="sec-ico">＋</span><h2>插入部件</h2></div>
+        <div class="insert-grid">
+          <button class="insert-btn" id="addTextBtn" type="button">
+            <span class="ins-ico">T</span><span>文本</span>
+          </button>
+          <button class="insert-btn" id="addAvatarBtn" type="button">
+            <span class="ins-ico">◍</span><span>头像</span>
+          </button>
+          <label class="insert-btn" id="addImageBtn" for="filePicker">
+            <span class="ins-ico">▣</span><span>图片</span>
+          </label>
+          <button class="insert-btn" id="addQrBtn" type="button">
+            <span class="ins-ico">▦</span><span>二维码</span>
+          </button>
+        </div>
+        <p class="hint">新部件自动错开摆放并选中；图片也可直接<b>拖进画布</b>或 ⌘/Ctrl + V 粘贴。</p>
+      </section>
+
+      <!-- 选中部件 -->
+      <section class="card card-props">
+        <div class="card-head"><span class="sec-ico">⚙</span><h2>选中部件</h2></div>
+        <div id="propsBody"></div>
+      </section>
+
+      <!-- 背景 -->
+      <section class="card card-bg">
+        <div class="card-head"><span class="sec-ico">◨</span><h2>背景</h2>
+          <button class="mini-link" id="bgClearBtn" type="button">清除图片</button>
+        </div>
+        <div class="bg-row">
+          <div class="bg-thumb" id="bgThumb"><span>图</span></div>
+          <div class="bg-actions">
+            <label class="btn btn-soft" for="bgImageInput">
+              上传背景图
+            </label>
+            <p class="hint" style="margin:6px 0 0">JPG / PNG，导出时一并合成</p>
+          </div>
+        </div>
+        <div class="seg" id="bgFitSeg">
+          <button data-fit="cover" class="active" type="button">铺满</button>
+          <button data-fit="contain" type="button">完整</button>
+          <button data-fit="repeat" type="button">平铺</button>
+        </div>
+        <div class="field">
+          <label>背景色（无图片时生效）</label>
+          <div class="color-inline">
+            <input type="color" id="bgColor" value="#ffffff" />
+            <button class="mini-link" id="bgColorReset" type="button">白色</button>
+          </div>
+        </div>
+        <div class="slider-field">
+          <label>蒙版浓度 <output id="bgVeilOut">0</output></label>
+          <input type="range" id="bgVeil" min="0" max="85" value="0" />
+        </div>
+        <div class="slider-field">
+          <label>背景模糊 <output id="bgBlurOut">0</output></label>
+          <input type="range" id="bgBlur" min="0" max="16" value="0" />
+        </div>
+        <p class="hint">蒙版可压暗背景让文字更清晰，模糊会一并写入导出图。</p>
+      </section>
+
+      <!-- 图层 -->
+      <section class="card card-layers">
+        <div class="card-head"><span class="sec-ico">▤</span><h2>图层</h2>
+          <button class="mini-link" id="clearAllBtn" type="button">清空画布</button>
+        </div>
+        <div class="layers" id="layerList"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ===================== 底部操作栏（生成按钮） ===================== -->
+  <div class="actionbar">
+    <button class="btn btn-soft btn-reset" id="resetBtn" type="button">
+      <span class="btn-ico">↺</span> 重置
+    </button>
+    <div class="ab-info">
+      <strong>导出 480 × 800</strong>
+      <span>PNG · 背景与部件一并合成</span>
+    </div>
+    <button class="btn btn-primary btn-generate" id="generateBtn" type="button">
+      <span class="btn-ico">⬇</span> 生成图片 <span class="btn-dim">480 × 800</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 生成结果：先显示图片，再让用户保存（iOS 不能静默写相册，只能走分享面板或长按） -->
+  <div class="result-mask" id="resultMask" hidden>
+    <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="result-head">
+        <h3 id="resultTitle">已生成 480 × 800</h3>
+        <button class="result-x" id="resultClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="result-body"><img id="resultImg" alt="生成的工牌图片" /></div>
+      <p class="result-tip" id="resultTip"></p>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="resultSave" type="button">保存到相册 / 分享</button>
+        <a class="btn btn-soft" id="resultDownload" download="work-badge.png" href="#">下载到手机</a>
+      </div>
+    </div>
+  </div>
+  <div class="js-err" id="jsErr" role="alert">
+    <span class="js-err-msg" id="jsErrMsg"></span>
+    <button class="js-err-x" id="jsErrClose" type="button" aria-label="关闭提示">×</button>
+  </div>
+
+  <!-- 全局文件选择器：由 label[for] 原生触发，兼容性最好 -->
+  <input type="file" id="filePicker" class="file-hidden" accept="image/*" />
+  <input type="file" id="bgImageInput" class="file-hidden" accept="image/*" />
+
+  <!-- 资源带版本号，避免手机浏览器长时间使用旧缓存 -->
+  <script src="vendor/qrcode.js?v=20261213f"></script>
+  <script src="vendor/html2canvas.min.js?v=20261213f"></script>
+  <script src="app.js?v=20261213f"></script>
+</body>
+</html>

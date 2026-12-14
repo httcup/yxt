@@ -37,6 +37,13 @@
 - **常亮 / 全屏 / 开机自启** 三个开关，做纯时钟设备时<|place_holder_mm_span_0442|>。
 - **农历干支**离线算法（1900–2100，含闰月），显示形如 `农历丙午年冬月初六` / `丙午年庚子月壬戌日`。
 
+## 自定义屏保（配套工具）
+
+仓库里的 [`docs/badge/`](docs/badge/) 是配套的**工牌 / 名片生成器**（原 [httcup/yuedu](https://github.com/httcup/yuedu)）：8 套墨水屏模板，文字、头像、二维码都能拖，一键导出 **480×800 PNG**。
+
+- 在线用：https://httcup.github.io/yxt/badge/
+- 导出图存到阅读器后，在 App 设置页「从文件夹选」导入即可当背景
+
 ## 安装
 
 从 [下载页](https://httcup.github.io/yxt/download.html) 或 [Releases](https://github.com/httcup/yxt/releases/latest) 拿 `yxt.apk`，拷贝到设备上用文件管理器安装（需允许「安装未知来源应用」）。
