@@ -225,62 +225,82 @@ public class ClockView extends View {
         canvas.restore();
     }
 
-    /** 紧凑横排版式：时间在左、日期三行小字在右，适合放在图片顶部的窄空白带里 */
+    /**
+     * 紧凑横排版式：左边大字时间，竖线右边「年月 / 星期 + 大号日号」，细线下接农历两行。
+     * 适合压在图片顶部那条窄空白带里。
+     */
     private void drawCompact(Canvas canvas, int w, int h, float s, float pad,
                              Lunar.Info lunar, int dx, int dy) {
-        float avail = w - pad * 2f;
+        final float avail = w - pad * 2f;
+        final float gapTimeDiv = 10f * s;
+        final float gapDivCol = 12f * s;
+        final float minCol = w * 0.31f;
 
-        // 时间占左侧约 56% 宽，右侧留给日期列
-        pTime.setTextSize(100f);
-        float unitWidth = Math.max(1f, pTime.measureText(timeText));
-        float timeSize = 100f * (avail * 0.56f) / unitWidth;
-        float cap = h * 0.175f;
-        if (timeSize > cap) {
-            timeSize = cap;
+        // ---- 时间：高度上限 + 保证右侧列至少 minCol 宽
+        float timeSize = h * 0.155f;
+        float maxByWidth = (avail - gapTimeDiv - 2f - gapDivCol - minCol) / 2.45f;
+        if (timeSize > maxByWidth) {
+            timeSize = maxByWidth;
+        }
+        if (timeSize < 20f) {
+            timeSize = 20f;
         }
         pTime.setTextSize(timeSize);
         timeWidth = pTime.measureText(timeText);
         Paint.FontMetrics fmT = pTime.getFontMetrics();
         float timeH = fmT.descent - fmT.ascent;
 
-        float colX = pad + timeWidth + 10f * s;
-        float colW = Math.max(w * 0.3f, w - pad - colX);
+        float divX = pad + timeWidth + gapTimeDiv;
+        float colX = divX + 2f + gapDivCol;
+        float colW = Math.max(minCol, w - pad - colX);
 
-        String line1 = cal.get(Calendar.YEAR) + "年" + (cal.get(Calendar.MONTH) + 1) + "月"
-                + " · 星期" + WEEK_NAMES[cal.get(Calendar.DAY_OF_WEEK) - 1];
+        // ---- 右列：年月 / 星期 两行 + 大号日号
+        String dateLine = cal.get(Calendar.YEAR) + "年" + (cal.get(Calendar.MONTH) + 1) + "月";
+        String weekLine = "星期" + WEEK_NAMES[cal.get(Calendar.DAY_OF_WEEK) - 1];
+        String dayText = String.valueOf(cal.get(Calendar.DAY_OF_MONTH));
 
-        float s1 = w * 0.0345f;
-        float s2 = w * 0.0308f;
-        float s3 = w * 0.0300f;
-
-        // 若最长一行放不下，整体等比缩小
-        pLunar.setTextSize(s2);
-        float widest = Math.max(pLunar.measureText(line1),
-                Math.max(pLunar.measureText(lunar.lunarText), pLunar.measureText(lunar.ganzhiText)));
-        if (widest > colW) {
-            float k = colW / widest;
-            s1 *= k;
-            s2 *= k;
-            s3 *= k;
+        float dateSize = w * 0.0325f;
+        float daySize = timeSize * 0.62f;
+        pYear.setTextSize(dateSize);
+        pDay.setTextSize(daySize);
+        float dateW = Math.max(pYear.measureText(dateLine), pYear.measureText(weekLine));
+        float dayW = pDay.measureText(dayText);
+        float rowNeeded = dateW + 6f * s + dayW;
+        if (rowNeeded > colW) {
+            float k = colW / rowNeeded;
+            dateSize *= k;
+            daySize *= k;
+            pYear.setTextSize(dateSize);
+            pDay.setTextSize(daySize);
         }
-
-        pYear.setTextSize(s1);
-        pLunar.setTextSize(s2);
         Paint.FontMetrics fmY = pYear.getFontMetrics();
-        Paint.FontMetrics fmL = pLunar.getFontMetrics();
+        Paint.FontMetrics fmD = pDay.getFontMetrics();
+        float dayH = fmD.descent - fmD.ascent;
+        float dateRowH = Math.max(dateSize * 2.9f, dayH + 3f * s);
 
-        float lh1 = s1 * 1.5f;
-        float lh2 = s2 * 1.55f;
-        float lh3 = s3 * 1.55f;
-        float colH = lh1 + lh2 + lh3;
+        // ---- 农历两行
+        float lunarSize = w * 0.0285f;
+        pLunar.setTextSize(lunarSize);
+        float lWidest = Math.max(pLunar.measureText(lunar.lunarText),
+                pLunar.measureText(lunar.ganzhiText));
+        if (lWidest > colW) {
+            lunarSize *= colW / lWidest;
+            pLunar.setTextSize(lunarSize);
+        }
+        Paint.FontMetrics fmL = pLunar.getFontMetrics();
+        float lh = Math.max(lunarSize * 1.5f, (fmL.descent - fmL.ascent) + 2f);
+
+        float gapRule = 9f * s;
+        float rightH = dateRowH + gapRule + lh * 2f;
+        float blockH = Math.max(timeH, rightH);
 
         float top;
         if (align == Prefs.ALIGN_TOP) {
-            top = h * 0.13f;
+            top = h * 0.105f;
         } else if (align == Prefs.ALIGN_BOTTOM) {
-            top = h - timeH - h * 0.075f;
+            top = h - blockH - h * 0.065f;
         } else {
-            top = (h - timeH) / 2f;
+            top = (h - blockH) / 2f;
         }
         top += dy;
         if (top < 6f) {
@@ -290,26 +310,35 @@ public class ClockView extends View {
         canvas.save();
         canvas.translate(0f, top);
 
-        float baselineTime = -fmT.ascent;
+        // 时间垂直居中于整块
+        float baselineTime = (blockH - timeH) / 2f - fmT.ascent;
         canvas.drawText(timeText, pad + dx, baselineTime, pTime);
         timeHit.set(pad + dx, baselineTime + fmT.ascent, pad + dx + timeWidth,
                 baselineTime + fmT.descent);
         timeHit.offset(0f, top);
         timeHit.inset(-12f * s, -14f * s);
 
-        // 日期列在时间块内垂直居中
-        float colTop = baselineTime + fmT.ascent + (timeH - colH) / 2f;
-        float b1 = colTop + (lh1 - (fmY.descent - fmY.ascent)) / 2f - fmY.ascent;
-        float b2 = colTop + lh1 + (lh2 - (fmL.descent - fmL.ascent)) / 2f - fmL.ascent;
-        pLunar.setTextSize(s3);
-        Paint.FontMetrics fmL3 = pLunar.getFontMetrics();
-        float b3 = colTop + lh1 + lh2 + (lh3 - (fmL3.descent - fmL3.ascent)) / 2f - fmL3.ascent;
+        // 竖分隔线
+        pLine.setStrokeWidth(Math.max(1.5f, 1.6f * s));
+        canvas.drawLine(divX, 1f, divX, blockH - 1f, pLine);
 
-        canvas.drawText(line1, colX + dx, b1, pYear);
-        pLunar.setTextSize(s2);
-        canvas.drawText(lunar.lunarText, colX + dx, b2, pLunar);
-        pLunar.setTextSize(s3);
-        canvas.drawText(lunar.ganzhiText, colX + dx, b3, pLunar);
+        // 右列内容
+        float rightTop = (blockH - rightH) / 2f;
+        float bDate = rightTop - fmY.ascent;
+        float bWeek = bDate + dateSize * 1.42f;
+        float bDay = rightTop + (dateRowH - dayH) / 2f - fmD.ascent;
+        canvas.drawText(dateLine, colX + dx, bDate, pYear);
+        canvas.drawText(weekLine, colX + dx, bWeek, pYear);
+        pDay.setTextAlign(Paint.Align.RIGHT);
+        canvas.drawText(dayText, colX + colW + dx, bDay, pDay);
+
+        // 细线 + 农历
+        float ruleY = rightTop + dateRowH + gapRule * 0.35f;
+        canvas.drawLine(colX, ruleY, colX + colW, ruleY, pLine);
+        float bL1 = ruleY + gapRule * 0.75f - fmL.ascent;
+        float bL2 = bL1 + lh;
+        canvas.drawText(lunar.lunarText, colX + dx, bL1, pLunar);
+        canvas.drawText(lunar.ganzhiText, colX + dx, bL2, pLunar);
 
         canvas.restore();
     }

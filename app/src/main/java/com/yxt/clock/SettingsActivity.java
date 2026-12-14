@@ -234,7 +234,7 @@ public class SettingsActivity extends Activity {
         layoutChips.addView(chipCompact);
         layoutRow.addView(layoutChips);
         look.addView(layoutRow);
-        look.addView(hint("紧凑横排＝时间在左、日期三行小字在右，适合压在图顶部那条窄空白里。"));
+        look.addView(hint("紧凑横排＝时间在左，竖线右边是年月/星期+大号日号，细线下接农历，适合压在图片顶部的窄空白带里。"));
 
         View.OnClickListener layoutClick = new View.OnClickListener() {
             @Override
