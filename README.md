@@ -6,9 +6,9 @@
 给 **阅星曈阅读器**（480×800 墨水屏）做的全屏时钟屏保。
 镂空数字时间 + 中文台历（公历 / 农历 / 干支），纯离线、无联网、无广告。
 
-<img src="docs/screenshot-clock.png" width="260"> <img src="docs/screenshot-settings.png" width="260"> 
+<img src="docs/screenshot-clock.png" width="260"> <img src="docs/screenshot-settings.png" width="260"> <img src="docs/screenshot-background.png" width="260">
 
-> 左：默认纯白底 ｜ 中：设置页（连点时间 5 次进入）｜ 右：换成自定义背景 + 背景淡化 55%
+> 左：默认纯白底 ｜ 中：设置页（连点时间 5 次进入）｜ 右：换成自定义背景 + 背景淡化 40%
 
 ```
 ┌───────────────────────────┐

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YXT · 阅星曈时钟 — 480×800 墨水屏时钟屏保</title>
+<meta name="description" content="给阅星曈阅读器（480×800 墨水屏）做的全屏时钟屏保：镂空数字时间 + 中文台历（公历/农历/干支），可换背景，纯离线运行。">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="YXT · 阅星曈时钟">
+<meta property="og:description" content="480×800 墨水屏时钟屏保：镂空数字时间 + 中文台历，可换背景，纯离线。">
+<meta property="og:image" content="screenshot-clock.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cpath d='M32 32V18M32 32l10 6' stroke='%23000' stroke-width='5' stroke-linecap='square'/%3E%3C/svg%3E">
+<style>
+  @font-face{
+    font-family:'SairaStencil';
+    src:url('SairaStencilOne-Regular.ttf') format('truetype');
+    font-weight:400; font-style:normal; font-display:swap;
+  }
+  :root{
+    --ink:#000; --paper:#fff; --muted:#6f6f6f; --line:#dcdcdc; --wash:#f6f6f4;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --stencil:'SairaStencil',"PingFang SC",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px}
+
+  /* ---------- top bar ---------- */
+  header.top{
+    position:sticky; top:0; z-index:10; background:rgba(255,255,255,.92);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+  }
+  .top .wrap{display:flex; align-items:center; gap:16px; height:64px}
+  .brand{display:flex; align-items:baseline; gap:10px; font-weight:700; letter-spacing:.02em}
+  .brand .mark{font-family:var(--stencil); font-size:24px; line-height:1}
+  .brand .cn{font-size:14px; color:var(--muted); font-weight:600; letter-spacing:.08em}
+  .top nav{margin-left:auto; display:flex; align-items:center; gap:20px; font-size:14px}
+  .top nav a{text-decoration:none; color:var(--muted)}
+  .top nav a:hover{color:var(--ink)}
+  @media (max-width:720px){ .top nav a.hide-sm{display:none} }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height:44px; padding:0 20px; border:1px solid var(--ink); background:#fff; color:var(--ink);
+    font:600 14px/1 var(--sans); text-decoration:none; border-radius:2px;
+    transition:none; cursor:pointer;
+  }
+  .btn:hover{background:#000; color:#fff}
+  .btn.primary{background:#000; color:#fff}
+  .btn.primary:hover{background:#fff; color:#000}
+  .btn.sm{height:34px; padding:0 14px; font-size:13px}
+  .btn svg{width:15px; height:15px; flex:0 0 auto}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 40px; border-bottom:1px solid var(--line)}
+  .hero .wrap{display:grid; grid-template-columns:1fr 340px; gap:56px; align-items:center}
+  @media (max-width:860px){
+    .hero{padding:40px 0 32px}
+    .hero .wrap{grid-template-columns:1fr; gap:36px}
+  }
+  .kicker{
+    display:inline-flex; align-items:center; gap:8px; margin:0 0 18px;
+    font:600 12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+  }
+  .kicker::before{content:""; width:22px; height:1px; background:var(--ink)}
+  h1{
+    margin:0 0 20px; font-size:clamp(30px,4.4vw,48px); line-height:1.18;
+    letter-spacing:-.01em; font-weight:800;
+  }
+  h1 em{font-style:normal; white-space:nowrap; box-shadow:inset 0 -.16em 0 rgba(0,0,0,.10)}
+  .lede{margin:0 0 28px; max-width:34em; color:#2b2b2b; font-size:16.5px}
+  .lede b{font-weight:700}
+  .actions{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px}
+  .meta{margin:0; font:500 12.5px/1.6 var(--mono); color:var(--muted)}
+
+  /* ---------- device ---------- */
+  .device{justify-self:center; width:100%; max-width:340px}
+  .bezel{
+    position:relative; padding:18px 16px 30px; background:#111; border-radius:10px;
+    box-shadow:0 1px 0 #000 inset, 0 18px 40px -22px rgba(0,0,0,.5);
+  }
+  .bezel::after{
+    content:""; position:absolute; left:50%; bottom:11px; width:26px; height:4px;
+    transform:translateX(-50%); border-radius:2px; background:#2c2c2c;
+  }
+  .screen{
+    position:relative; aspect-ratio:480/800; background:#fff; overflow:hidden;
+    container-type:inline-size; color:#000;
+  }
+  /* 屏内版式：1cqw = 屏幕宽度的 1%，与 App 的 480 基准等比一致 */
+  .clock{
+    position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center;
+    padding:0 7.08cqw;
+  }
+  .clock .time{
+    font-family:var(--stencil); font-size:34.4cqw; line-height:.92;
+    letter-spacing:-.005em;
+  }
+  .clock .dates{
+    display:flex; align-items:flex-end; gap:2cqw; margin-top:9.2cqw;
+  }
+  .clock .dates .col{flex:1}
+  .clock .ym,.clock .wk{
+    font-size:5.83cqw; line-height:1.42; font-weight:700; letter-spacing:.01em;
+  }
+  .clock .day{
+    font-family:var(--stencil); font-size:21.7cqw; line-height:.86;
+  }
+  .clock .rule{height:.42cqw; background:#000; margin-top:4.6cqw}
+  .clock .lunar{
+    font-size:4.37cqw; line-height:1.55; margin-top:5.4cqw; letter-spacing:.01em;
+  }
+  .caption{margin:14px 0 0; text-align:center; font:500 12px/1.5 var(--mono); color:var(--muted)}
+
+  /* ---------- feature strip ---------- */
+  .features{border-bottom:1px solid var(--line); background:var(--wash)}
+  .features .wrap{
+    display:grid; grid-template-columns:repeat(4,1fr);
+  }
+  @media (max-width:860px){ .features .wrap{grid-template-columns:repeat(2,1fr)} }
+  .feature{padding:26px 22px; border-right:1px solid var(--line)}
+  .feature:first-child{padding-left:0}
+  .feature:last-child{border-right:0}
+  @media (max-width:860px){
+    .feature{padding:22px 18px}
+    .feature:nth-child(2n){border-right:0}
+    .feature:nth-child(n+3){border-top:1px solid var(--line)}
+    .feature:nth-child(odd){padding-left:0}
+  }
+  .feature h3{margin:0 0 6px; font-size:15px; font-weight:700; letter-spacing:.01em}
+  .feature p{margin:0; font-size:13.5px; line-height:1.65; color:var(--muted)}
+  .feature .num{font:600 11px/1 var(--mono); color:#b3b3b3; letter-spacing:.1em; display:block; margin-bottom:10px}
+
+  /* ---------- generic section ---------- */
+  section.block{padding:72px 0}
+  section.block + section.block{padding-top:0}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:30px}
+  .sec-head h2{margin:0; font-size:22px; font-weight:800; letter-spacing:-.01em}
+  .sec-head span{font:500 12px/1 var(--mono); color:var(--muted); letter-spacing:.1em}
+
+  /* ---------- shots ---------- */
+  .shots{display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+  @media (max-width:720px){ .shots{grid-template-columns:1fr; gap:16px} }
+  figure{margin:0; border:1px solid var(--line); background:#fff}
+  figure img{display:block; width:100%; height:auto}
+  figcaption{
+    padding:10px 12px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--muted);
+  }
+
+  /* ---------- steps ---------- */
+  .steps{counter-reset:s; margin:0; padding:0; list-style:none; display:grid; gap:0;
+    border-top:1px solid var(--line)}
+  .steps li{
+    counter-increment:s; position:relative; padding:18px 0 18px 54px;
+    border-bottom:1px solid var(--line); font-size:14.5px;
+  }
+  .steps li::before{
+    content:counter(s,decimal-leading-zero); position:absolute; left:0; top:18px;
+    font:600 12px/1.6 var(--mono); color:var(--muted); letter-spacing:.08em;
+  }
+  .steps b{font-weight:700}
+  .steps code{
+    font:500 13px/1 var(--mono); background:var(--wash); border:1px solid var(--line);
+    padding:2px 6px; border-radius:2px; word-break:break-all;
+  }
+
+  /* ---------- notes ---------- */
+  .notes{display:grid; grid-template-columns:1fr 1fr; gap:0; border-top:1px solid var(--line)}
+  @media (max-width:720px){ .notes{grid-template-columns:1fr} }
+  .note{padding:20px 24px 20px 0; border-bottom:1px solid var(--line)}
+  .note:nth-child(2n){padding-left:24px; border-left:1px solid var(--line)}
+  @media (max-width:720px){ .note:nth-child(2n){padding-left:0; border-left:0} }
+  .note h4{margin:0 0 6px; font-size:14px; font-weight:700}
+  .note p{margin:0; font-size:13.5px; color:var(--muted); line-height:1.7}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--ink); padding:34px 0 48px}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; font-size:13px; color:var(--muted)}
+  footer .links{margin-left:auto; display:flex; gap:20px}
+  footer a{text-decoration:none}
+  footer a:hover{color:var(--ink); text-decoration:underline}
+  .stamp{font-family:var(--stencil); font-size:18px; color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark">YXT</span><span class="cn">阅星曈时钟</span></div>
+    <nav>
+      <a class="hide-sm" href="#shots">界面</a>
+      <a class="hide-sm" href="#install">安装</a>
+      <a class="hide-sm" href="#notes">说明</a>
+      <a class="hide-sm" href="https://github.com/httcup/yxt">源码</a>
+      <a class="btn primary sm" href="https://github.com/httcup/yxt/releases/latest/download/yxt.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+        下载 APK
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-copy">
+        <p class="kicker">Android · 480 × 800 · 86 KB</p>
+        <h1>给墨水屏的一块<br><em>安静的钟</em></h1>
+        <p class="lede">
+          为 <b>阅星曈阅读器</b> 做的全屏时钟屏保。镂空数字时间，配一块中文台历——
+          公历、星期、农历、干支都在一屏之内。可以换成自己的照片当背景，
+          <b>全离线运行，不要联网权限</b>。
+        </p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/httcup/yxt/releases/latest/download/yxt.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            下载 yxt.apk
+          </a>
+          <a class="btn" href="https://github.com/httcup/yxt">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49l-.01-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.34 1.12 2.91.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.35 4.8-4.58 5.05.36.32.68.94.68 1.9l-.01 2.82c0 .27.18.6.69.49A10.06 10.06 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg>
+            查看源码
+          </a>
+        </div>
+        <p class="meta">v1.0.0 · minSdk 21（Android 5.0+） · 覆盖安装不丢设置</p>
+      </div>
+
+      <div class="device">
+        <div class="bezel">
+          <div class="screen">
+            <div class="clock">
+              <div class="time" id="t-time">10:01</div>
+              <div class="dates">
+                <div class="col">
+                  <div class="ym" id="t-ym">2026年12月</div>
+                  <div class="wk" id="t-wk">星期一</div>
+                </div>
+                <div class="day" id="t-day">14</div>
+              </div>
+              <div class="rule"></div>
+              <div class="lunar" id="t-l1">农历丙午年冬月初六</div>
+              <div class="lunar" id="t-l2">丙午年庚子月壬戌日</div>
+            </div>
+          </div>
+        </div>
+        <p class="caption">↑ 屏保本来的样子（现在正在走）</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="features">
+    <div class="wrap">
+      <div class="feature">
+        <span class="num">01</span>
+        <h3>镂空数字 + 中文台历</h3>
+        <p>时间按屏幕宽度自动铺满，右侧跟公历年月、星期、大号日号，细线下接农历与干支。</p>
+      </div>
+      <div class="feature">
+        <span class="num">02</span>
+        <h3>可换背景</h3>
+        <p>设置页选一张图即可，自动压缩存本机；背景淡化 0–100% 保证黑字依然清晰。</p>
+      </div>
+      <div class="feature">
+        <span class="num">03</span>
+        <h3>点 5 次进设置</h3>
+        <p>入口藏在时间数字上，连点 5 次才进设置页，不会在屏保上误触。</p>
+      </div>
+      <div class="feature">
+        <span class="num">04</span>
+        <h3>为墨水屏省电</h3>
+        <p>只在分钟变化时重绘一次，无动画无阴影；常亮、全屏、开机自启可开关。</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="block" id="shots">
+    <div class="wrap">
+      <div class="sec-head"><h2>界面</h2><span>480 × 800 / 实机截图</span></div>
+      <div class="shots">
+        <figure>
+          <img src="screenshot-clock.png" alt="默认纯白底时钟界面" loading="lazy">
+          <figcaption>默认：纯白底，黑字最锐利</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-settings.png" alt="设置页" loading="lazy">
+          <figcaption>设置页：背景 / 淡化 / 位置 / 开关</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-background.png" alt="自定义背景 + 淡化" loading="lazy">
+          <figcaption>换背景（远山）+ 淡化 40%，黑字照样压得住</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="install">
+    <div class="wrap">
+      <div class="sec-head"><h2>安装</h2><span>4 步，不用连电脑</span></div>
+      <ol class="steps">
+        <li>在阅读器浏览器里打开本页，点右上角 <b>下载 APK</b>；或直接访问
+          <code>github.com/httcup/yxt/releases/latest/download/yxt.apk</code></li>
+        <li>打开系统「文件管理」，点刚下好的 <b>yxt.apk</b> 安装（首次需允许「安装未知来源应用」）。</li>
+        <li>启动后即全屏时钟；在时间数字上<b>连点 5 次</b>进入设置页。</li>
+        <li>在设置页替换背景、调淡化与位置，点「返回屏保」即可。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="notes">
+    <div class="wrap">
+      <div class="sec-head"><h2>说明</h2><span>可能想知道的事</span></div>
+      <div class="notes">
+        <div class="note">
+          <h4>升级不会丢设置</h4>
+          <p>所有版本都用同一张签名证书打包，直接覆盖安装即可；背景与偏好都保留。</p>
+        </div>
+        <div class="note">
+          <h4>农历与干支</h4>
+          <p>农历算法离线内置，覆盖 1900–2100（含闰月）。干支月按农历月推算、未做节气分界，个别交节当天可能差一位。</p>
+        </div>
+        <div class="note">
+          <h4>不要任何权限</h4>
+          <p>不联网、不读通讯录、不要存储权限——选图走系统文件选择器，图片只存在应用自己的目录里。</p>
+        </div>
+        <div class="note">
+          <h4>想自己改</h4>
+          <p>仓库里带一条命令的构建脚本（aapt2 / javac / d8 / apksigner），不需要 Gradle 和 Android Studio。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="stamp">YXT</span>
+    <span>阅星曈时钟 · MIT License · 字体 Saira Stencil One (OFL 1.1)</span>
+    <span class="links">
+      <a href="https://github.com/httcup/yxt">GitHub</a>
+      <a href="https://github.com/httcup/yxt/releases">所有版本</a>
+      <a href="https://github.com/httcup/kindletime">灵感来源</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  var INFO = [
+    0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+    0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+    0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+    0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+    0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+    0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+    0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+    0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+    0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+    0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+    0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+    0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+    0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+    0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+    0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+    0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+    0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+    0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+    0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+    0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+    0x0d520
+  ];
+  var MONTHS = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+  var DAYS = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+              '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+              '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+  var GAN = '甲乙丙丁戊己庚辛壬癸', ZHI = '子丑寅卯辰巳午未申酉戌亥';
+
+  function leapMonth(y){ return INFO[y - 1900] & 0xf; }
+  function leapDays(y){ if(!leapMonth(y)) return 0; return (INFO[y-1900] & 0x10000) ? 30 : 29; }
+  function monthDays(y,m){ return (INFO[y-1900] & (0x10000 >> m)) ? 30 : 29; }
+  function yearDays(y){ var s=0; for(var m=1;m<=12;m++){ s+=monthDays(y,m); } return s+leapDays(y); }
+  function jdn(y,m,d){
+    var a=Math.floor((14-m)/12), yy=y+4800-a, mm=m+12*a-3;
+    return d + Math.floor((153*mm+2)/5) + 365*yy + Math.floor(yy/4)
+      - Math.floor(yy/100) + Math.floor(yy/400) - 32045;
+  }
+  function pad(n){ return n<10 ? '0'+n : ''+n; }
+
+  function lunarOf(y,m,d){
+    var off = jdn(y,m,d) - jdn(1900,1,31), ly=1900;
+    while(ly < 2101 && off >= yearDays(ly)){ off -= yearDays(ly); ly++; }
+    var lm=1, leap=false;
+    while(lm <= 12){
+      var dim = leap ? leapDays(ly) : monthDays(ly, lm);
+      if(off < dim) break;
+      off -= dim;
+      if(leap){ leap=false; lm++; }
+      else if(leapMonth(ly) === lm){ leap = true; }
+      else { lm++; }
+    }
+    if(lm > 12) lm = 12;
+    var yearGan = ((ly-4)%60+60)%60 % 10, yearZhi = ((ly-4)%60+60)%60 % 12;
+    var mGan = (yearGan*2 + lm + 1) % 10, mZhi = (lm+1)%12;
+    var dCycle = (jdn(y,m,d) + 49) % 60, dGan = dCycle % 10, dZhi = dCycle % 12;
+    var monthName = (leap ? '闰' : '') + MONTHS[lm-1] + '月';
+    return {
+      l1: '农历' + GAN[yearGan] + ZHI[yearZhi] + '年' + monthName + DAYS[Math.min(29, Math.max(0, off))],
+      l2: '' + GAN[yearGan] + ZHI[yearZhi] + '年' + GAN[mGan] + ZHI[mZhi] + '月' + GAN[dGan] + ZHI[dZhi] + '日'
+    };
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function render(){
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    $('t-time').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    $('t-ym').textContent = y + '年' + m + '月';
+    $('t-wk').textContent = '星期' + WEEK[now.getDay()];
+    $('t-day').textContent = d;
+    try {
+      var r = lunarOf(y, m, d);
+      $('t-l1').textContent = r.l1;
+      $('t-l2').textContent = r.l2;
+    } catch (e) {
+      $('t-l1').textContent = '';
+      $('t-l2').textContent = '';
+    }
+  }
+
+  render();
+  setInterval(render, 15000);
+})();
+</script>
+</body>
+</html>
