@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置 · YXT 阅星曈时钟</title>
+<meta name="description" content="在线调整阅星曈时钟的版式、背景图、背景淡化与位置微调，实时预览 480×800 效果。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cpath d='M32 32V18M32 32l10 6' stroke='%23000' stroke-width='5' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="clock.css">
+<style>
+  @font-face{
+    font-family:'SairaStencil';
+    src:url('SairaStencilOne-Regular.ttf') format('truetype');
+    font-weight:400; font-style:normal; font-display:swap;
+  }
+  :root{
+    --ink:#000; --paper:#fff; --muted:#6f6f6f; --line:#dcdcdc; --wash:#f6f6f4;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --stencil:'SairaStencil',"PingFang SC",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--paper); color:var(--ink); font:15px/1.65 var(--sans); -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1000px; margin:0 auto; padding:0 24px}
+
+  header.top{position:sticky; top:0; z-index:10; background:rgba(255,255,255,.95); border-bottom:1px solid var(--line)}
+  .top .wrap{display:flex; align-items:center; gap:16px; height:62px}
+  .brand{display:flex; align-items:baseline; gap:10px; text-decoration:none; white-space:nowrap; flex:0 0 auto}
+  .brand .mark{font-family:var(--stencil); font-size:23px; line-height:1}
+  .brand .cn{font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.08em}
+  .top nav{margin-left:auto; display:flex; align-items:center; gap:18px; font-size:14px; white-space:nowrap}
+  .top nav a{text-decoration:none; color:var(--muted); white-space:nowrap}
+  .top nav a:hover{color:var(--ink)}
+
+  @media (max-width:640px){
+    .top .wrap{height:56px; gap:10px; padding:0 16px}
+    .brand .cn{display:none}
+    .top nav{gap:10px}
+    .top nav a:not(.btn){display:none}
+  }
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; padding:0 15px;
+    border:1px solid var(--ink); background:#fff; color:var(--ink); font:600 13px/1 var(--sans);
+    border-radius:2px; cursor:pointer; text-decoration:none; white-space:nowrap}
+  .btn:hover{background:#000; color:#fff}
+  .btn.sm{height:34px; padding:0 12px; font-size:12.5px}
+  .btn.ghost{border-color:var(--line); color:var(--muted)}
+  .btn.ghost:hover{border-color:var(--ink); background:#000; color:#fff}
+
+  main{display:grid; grid-template-columns:340px 1fr; gap:56px; align-items:start; padding:40px 0 72px}
+  @media (max-width:860px){ main{grid-template-columns:1fr; gap:32px} }
+
+  .device{position:sticky; top:86px}
+  @media (max-width:860px){ .device{position:static; justify-self:center; width:100%; display:flex; flex-direction:column; align-items:center} }
+  @media (max-width:420px){ .device .screen{width:264px} }
+  .device .screen{width:300px; max-width:100%; border:1px solid var(--line);
+    box-shadow:0 18px 40px -28px rgba(0,0,0,.55)}
+  .device .cap{margin-top:12px; font:500 11.5px/1.6 var(--mono); color:var(--muted); letter-spacing:.05em; text-align:center}
+
+  .panel{border-top:1px solid var(--line)}
+  .group{padding:22px 0; border-bottom:1px solid var(--line)}
+  .group:last-child{border-bottom:0}
+  .group h3{margin:0 0 4px; font-size:14.5px; font-weight:800; letter-spacing:-.01em; display:flex; align-items:baseline; gap:10px}
+  .group h3 .en{font:500 10.5px/1 var(--mono); color:var(--muted); letter-spacing:.12em; text-transform:uppercase}
+  .group p.hint{margin:6px 0 0; font-size:12.5px; color:var(--muted); line-height:1.7}
+
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:2px; margin-top:12px; overflow:hidden}
+  .seg button{appearance:none; border:0; border-right:1px solid var(--line); background:#fff; color:#4a4a4a;
+    font:600 13px/1 var(--sans); padding:11px 16px; cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button:hover{background:var(--wash)}
+  .seg button.on{background:#000; color:#fff}
+
+  .nudge{display:flex; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap}
+  .pad{display:grid; grid-template-columns:repeat(3,34px); grid-template-rows:repeat(2,34px); gap:4px}
+  .pad button{appearance:none; border:1px solid var(--line); background:#fff; cursor:pointer;
+    font:600 14px/1 var(--mono); color:#333; border-radius:2px}
+  .pad button:hover{background:#000; color:#fff; border-color:#000}
+  .pad .up{grid-column:2; grid-row:1}
+  .pad .left{grid-column:1; grid-row:2}
+  .pad .down{grid-column:2; grid-row:2}
+  .pad .right{grid-column:3; grid-row:2}
+  .readout{margin-left:6px; font:500 12px/1.7 var(--mono); color:var(--muted)}
+  .readout b{color:var(--ink); font-weight:700}
+
+  .bgrow{display:flex; align-items:center; gap:14px; margin-top:14px; flex-wrap:wrap}
+  .thumb{width:46px; height:77px; border:1px solid var(--line); background:var(--wash) center/cover no-repeat; flex:0 0 auto}
+  .bgstatus{font-size:12.5px; color:var(--muted); flex:1 1 140px; min-width:120px}
+
+  .slider{display:flex; align-items:center; gap:14px; margin-top:14px}
+  input[type=range]{appearance:none; flex:1; height:2px; background:var(--line); outline:0}
+  input[type=range]::-webkit-slider-thumb{appearance:none; width:16px; height:16px; border-radius:50%;
+    background:#000; cursor:pointer; border:0}
+  input[type=range]::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:#000; border:0; cursor:pointer}
+  .slider output{font:600 12.5px/1 var(--mono); width:44px; text-align:right}
+
+  .foot{display:flex; flex-wrap:wrap; gap:10px; margin-top:20px}
+  .notice{margin-top:18px; padding:14px 16px; background:var(--wash); border-left:2px solid var(--ink);
+    font-size:12.5px; color:#3c3c3c; line-height:1.75}
+  .notice b{font-weight:700}
+  .notice code{font:500 12px/1 var(--mono); background:#fff; border:1px solid var(--line); padding:2px 5px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="mark">YXT</span><span class="cn">阅星曈时钟</span></a>
+    <nav>
+      <a href="index.html">屏保</a>
+      <a href="download.html">下载 / 说明</a>
+      <a class="btn sm" href="index.html">返回屏保</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="device">
+    <div class="screen" id="screen">
+      <div class="veil"></div>
+      <div class="clock">
+        <div class="time">--:--</div>
+        <div class="side">
+          <div class="dates">
+            <div class="col">
+              <div class="ym"></div>
+              <div class="wk"></div>
+            </div>
+            <div class="day"></div>
+          </div>
+          <div class="rule"></div>
+          <div class="lunar l1"></div>
+          <div class="lunar l2"></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap" id="cap">480 × 800 · 实时预览</div>
+  </section>
+
+  <section class="panel">
+    <div class="group">
+      <h3>版式 <span class="en">layout</span></h3>
+      <div class="seg" id="segLayout">
+        <button type="button" data-v="compact">紧凑横排</button>
+        <button type="button" data-v="stack">竖排</button>
+      </div>
+      <p class="hint">紧凑横排＝时间在左，竖线右侧「年月 / 星期 + 大号日号」，适合压在图片顶部的窄空白里；竖排＝整屏大构图。</p>
+    </div>
+
+    <div class="group">
+      <h3>时钟位置 <span class="en">align</span></h3>
+      <div class="seg" id="segAlign">
+        <button type="button" data-v="top">顶部</button>
+        <button type="button" data-v="center">居中</button>
+        <button type="button" data-v="bottom">底部</button>
+      </div>
+      <div class="nudge">
+        <div class="pad">
+          <button type="button" class="up" data-dx="0" data-dy="-6" aria-label="上移">↑</button>
+          <button type="button" class="left" data-dx="-6" data-dy="0" aria-label="左移">←</button>
+          <button type="button" class="down" data-dx="0" data-dy="6" aria-label="下移">↓</button>
+          <button type="button" class="right" data-dx="6" data-dy="0" aria-label="右移">→</button>
+        </div>
+        <div class="readout" id="readout">上下 <b>0</b> · 左右 <b>0</b></div>
+        <button type="button" class="btn sm ghost" id="btnReset">归零</button>
+      </div>
+      <p class="hint">每点一次移动 6px（按 480 宽基准），「归零」可一键复位。</p>
+    </div>
+
+    <div class="group">
+      <h3>背景 <span class="en">background</span></h3>
+      <div class="bgrow">
+        <div class="thumb" id="thumb"></div>
+        <div class="bgstatus" id="bgStatus">未设置背景，当前为纯白底</div>
+        <button type="button" class="btn sm" id="btnPick">选择图片</button>
+        <button type="button" class="btn sm ghost" id="btnClear">清除背景</button>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p class="hint">图片只在你的浏览器里处理（压到 480×800 后存本机），不会上传。</p>
+    </div>
+
+    <div class="group">
+      <h3>背景淡化 <span class="en">veil</span></h3>
+      <div class="slider">
+        <input type="range" id="veil" min="0" max="100" step="1" value="8">
+        <output id="veilOut">8%</output>
+      </div>
+      <p class="hint">数值越大背景越浅、黑字越清晰；纯白底时无影响。</p>
+    </div>
+
+    <div class="group">
+      <h3>其他 <span class="en">reset</span></h3>
+      <div class="foot">
+        <button type="button" class="btn sm ghost" id="btnDefault">恢复默认</button>
+        <a class="btn sm ghost" href="download.html">装到阅读器上</a>
+      </div>
+      <div class="notice">
+        这里的调整只保存在<b>当前浏览器</b>，首页屏保会立即套用；它和阅读器里那个 App 的设置各自独立 ——
+        App 内是连点时间 <code>5 次</code> 进设置。
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="clock-core.js"></script>
+<script>
+(function () {
+  var screen = document.getElementById('screen');
+  var segLayout = document.getElementById('segLayout');
+  var segAlign = document.getElementById('segAlign');
+  var readout = document.getElementById('readout');
+  var veil = document.getElementById('veil');
+  var veilOut = document.getElementById('veilOut');
+  var thumb = document.getElementById('thumb');
+  var bgStatus = document.getElementById('bgStatus');
+  var file = document.getElementById('file');
+  var cap = document.getElementById('cap');
+
+  var cfg = YXT.load();
+  var MAX = YXT.OFFSET_LIMIT;
+
+  function paint() {
+    YXT.render(screen, cfg);
+    YXT.apply(screen, cfg);
+  }
+
+  function syncUI() {
+    Array.prototype.forEach.call(segLayout.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.dataset.v === cfg.layout);
+    });
+    Array.prototype.forEach.call(segAlign.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.dataset.v === cfg.align);
+    });
+    readout.innerHTML = '上下 <b>' + (cfg.dy > 0 ? '+' : '') + cfg.dy +
+      '</b> · 左右 <b>' + (cfg.dx > 0 ? '+' : '') + cfg.dx + '</b>';
+    veil.value = String(cfg.veil);
+    veilOut.textContent = cfg.veil + '%';
+    if (cfg.bg) {
+      thumb.style.backgroundImage = 'url("' + cfg.bg + '")';
+      bgStatus.textContent = '已设置背景 · 点击「选择图片」可更换';
+    } else {
+      thumb.style.backgroundImage = 'none';
+      bgStatus.textContent = '未设置背景，当前为纯白底';
+    }
+  }
+
+  function update(save) {
+    if (save) YXT.save(cfg);
+    syncUI();
+    paint();
+  }
+
+  // ---- 版式 / 位置
+  segLayout.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    cfg.layout = b.dataset.v;
+    update(true);
+  });
+  segAlign.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    cfg.align = b.dataset.v;
+    update(true);
+  });
+
+  // ---- 微调
+  document.querySelector('.pad').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var nx = cfg.dx + Number(b.dataset.dx);
+    var ny = cfg.dy + Number(b.dataset.dy);
+    cfg.dx = Math.max(-MAX, Math.min(MAX, nx));
+    cfg.dy = Math.max(-MAX, Math.min(MAX, ny));
+    update(true);
+  });
+  document.getElementById('btnReset').addEventListener('click', function () {
+    cfg.dx = 0; cfg.dy = 0;
+    update(true);
+  });
+
+  // 方向键也能微调
+  document.addEventListener('keydown', function (e) {
+    var map = { ArrowUp: [0, -6], ArrowDown: [0, 6], ArrowLeft: [-6, 0], ArrowRight: [6, 0] };
+    var d = map[e.key];
+    if (!d) return;
+    if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'range') return;
+    e.preventDefault();
+    cfg.dx = Math.max(-MAX, Math.min(MAX, cfg.dx + d[0]));
+    cfg.dy = Math.max(-MAX, Math.min(MAX, cfg.dy + d[1]));
+    update(true);
+  });
+
+  // ---- 背景淡化
+  veil.addEventListener('input', function () {
+    cfg.veil = Number(veil.value);
+    veilOut.textContent = cfg.veil + '%';
+    paint();
+  });
+  veil.addEventListener('change', function () {
+    cfg.veil = Number(veil.value);
+    YXT.save(cfg);
+  });
+
+  // ---- 背景图
+  document.getElementById('btnPick').addEventListener('click', function () { file.click(); });
+  file.addEventListener('change', function () {
+    var f = file.files && file.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var W = 480, H = 800;
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, W, H);
+        // cover 裁剪，居中
+        var scale = Math.max(W / img.width, H / img.height);
+        var dw = img.width * scale, dh = img.height * scale;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        cfg.bg = cv.toDataURL('image/jpeg', 0.86);
+        if (!YXT.save(cfg)) {
+          alert('图片太大，浏览器存不下。换张更简单的图，或先导出成 480×800 的 PNG 再选。');
+          cfg.bg = '';
+        }
+        update(true);
+      };
+      img.onerror = function () { alert('这张图片读不出来，换一张试试。'); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+    file.value = '';
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function () {
+    cfg.bg = '';
+    update(true);
+  });
+
+  // ---- 恢复默认
+  document.getElementById('btnDefault').addEventListener('click', function () {
+    cfg = {};
+    for (var k in YXT.DEFAULTS) cfg[k] = YXT.DEFAULTS[k];
+    update(true);
+  });
+
+  // ---- 启动
+  syncUI();
+  paint();
+  setTimeout(paint, 300);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(paint);
+  }
+  setInterval(function () { YXT.render(screen, cfg); }, 10000);
+
+  var t = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(t);
+    t = setTimeout(paint, 120);
+  });
+})();
+</script>
+</body>
+</html>

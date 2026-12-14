@@ -1,0 +1,44 @@
+/* YXT 时钟版式（首页屏保与设置页预览共用，保证两处像素一致）
+ * 版式类（layout-stack / layout-compact）与 data-align 挂在 .screen 上，
+ * 具体的排列与留白作用在 .screen > .clock。 */
+
+.screen{
+  position:relative; background:#fff; overflow:hidden;
+  background-size:cover; background-position:center; background-repeat:no-repeat;
+  width:min(100vw, 60vh); aspect-ratio:480/800;
+  container-type:inline-size;
+  -webkit-tap-highlight-color:transparent;
+}
+.veil{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none}
+
+.clock{
+  position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center;
+  padding:0 7.08cqw; color:#000;
+}
+.time{font-family:var(--stencil); font-size:34.4cqw; line-height:.92; letter-spacing:-.005em; white-space:nowrap}
+.dates{display:flex; align-items:flex-end; gap:2cqw; margin-top:9.2cqw}
+.ym,.wk{font-size:5.83cqw; line-height:1.42; font-weight:700}
+.day{font-family:var(--stencil); font-size:21.7cqw; line-height:.86; margin-left:auto}
+.rule{height:.42cqw; background:#000; margin-top:4.6cqw; flex:0 0 auto}
+.lunar{font-size:4.37cqw; line-height:1.55; margin-top:5.4cqw; white-space:nowrap}
+
+/* ---------- 竖排：时间在上、日期块与农历依次向下（整屏构图） ---------- */
+.layout-stack .side{display:contents}
+.layout-stack[data-align="top"] .clock{justify-content:flex-start; padding-top:10.5cqw}
+.layout-stack[data-align="bottom"] .clock{justify-content:flex-end; padding-bottom:6.5cqw}
+
+/* ---------- 紧凑横排：时间在左，竖线右侧年月/星期 + 大号日号，细线下接农历 ---------- */
+.layout-compact .clock{flex-direction:row; align-items:center; padding:0 7.08cqw}
+.layout-compact .time{flex:0 0 auto; font-size:20.4cqw}
+.layout-compact .side{
+  display:flex; flex-direction:column; flex:1 1 auto;
+  min-width:33cqw; margin-left:2.4cqw; padding-left:2.4cqw;
+  border-left:.16cqw solid #000;
+}
+.layout-compact .dates{align-items:flex-end; gap:1cqw; margin-top:0}
+.layout-compact .ym,.layout-compact .wk{font-size:2.7cqw; line-height:1.5; white-space:nowrap}
+.layout-compact .day{font-size:10.8cqw; line-height:.86}
+.layout-compact .rule{margin-top:1.9cqw}
+.layout-compact .lunar{font-size:2.5cqw; line-height:1.5; margin-top:1.9cqw}
+.layout-compact[data-align="top"] .clock{align-items:flex-start; padding-top:10.5cqw}
+.layout-compact[data-align="bottom"] .clock{align-items:flex-end; padding-bottom:6.5cqw}
